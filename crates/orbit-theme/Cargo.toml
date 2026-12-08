@@ -13,3 +13,6 @@ gpui.workspace = true
 colorsys.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+
+[lints]
+workspace = true

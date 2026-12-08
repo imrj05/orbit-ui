@@ -11,3 +11,6 @@ publish = false
 # external application, which can only reach Orbit UI by path or registry.
 [dependencies]
 orbit-ui = { path = "../../crates/orbit-ui" }
+
+[lints]
+workspace = true

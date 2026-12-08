@@ -9,7 +9,12 @@ struct Hello;
 
 impl Render for Hello {
     fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().flex().items_center().justify_center().child("Hello, Orbit UI")
+        div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child("Hello, Orbit UI")
     }
 }
 

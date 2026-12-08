@@ -1,0 +1,6 @@
+# MSRV comes from `rust-version` in Cargo.toml; clippy reads it automatically.
+
+# `clippy::unwrap_used` is on for the workspace (PRD §3: no silent failure, so
+# a panic must say why via `expect`). Tests may still unwrap freely.
+allow-unwrap-in-tests = true
+allow-dbg-in-tests = true

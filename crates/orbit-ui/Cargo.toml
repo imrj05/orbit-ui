@@ -13,3 +13,6 @@ gpui.workspace = true
 orbit-theme.workspace = true
 orbit-components.workspace = true
 orbit-icons.workspace = true
+
+[lints]
+workspace = true

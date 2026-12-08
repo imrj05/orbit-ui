@@ -36,7 +36,8 @@ Checked 2026-12-08. Re-verify only when a version pin changes.
 | Does anything provide OKLCH maths? | **Yes.** `colorsys` 1.2 (MIT, deps `libm` + `serde`, 1.43M downloads). gpui exposes only `Rgba`/`Hsla` — **no OKLCH type** | Colour engine is ours to own; see [D6](#d6--colour-space-oklch-is-the-source-of-truth) |
 | Can gpui do IME, overlays and text measurement? | **Yes — all three verified by spike**, 2026-12-08. See [D0 spike results](#d0-spike-results--run-2026-12-08-macos-2721-arm64-rustc-1940) | Foundation confirmed; `gpui` 0.2.2 is the build target |
 | Which Rust edition must Orbit use? | **2024** — gpui 0.2.2 is edition 2024 and its examples fail to compile under 2021 | Every crate declares `edition = "2024"` |
-| Is this a git repo? | **Yes.** `main` tracks `origin` = `github.com/imrj05/orbit-ui` | CI still to add (M0). |
+| Is this a git repo? | **Yes.** `main` tracks `origin` = `github.com/imrj05/orbit-ui` | CI workflow written; first hosted run pending. |
+| How does gpui 0.2.2 build its shaders? | `build.rs` runs `xcrun -sdk macosx metal` / `metallib`; feature **`runtime_shaders`** skips that and compiles at runtime | Since Xcode 26 the Metal toolchain is a separate download: CI installs it if missing; `runtime_shaders` is the verified fallback. |
 
 ---
 
@@ -184,7 +185,7 @@ Estimates assume one developer plus agent assistance, and are for code + tests +
 - [x] Verify toolchain, GPUI availability, crate-name availability, competitive baseline → see [§1](#1-verified-facts-do-not-re-research)
 - [x] `→` `git init`, `.gitignore`, dual `LICENSE-MIT` + `LICENSE-APACHE` (D7), D0 spike moved into `spikes/d0-gpui/` — **Done when:** first commit exists, `Cargo.toml` declares `license = "MIT OR Apache-2.0"`, and the spike builds from its new location.
 - [x] `→` Cargo workspace: `crates/orbit-ui`, `crates/orbit-theme`, `crates/orbit-components`, `crates/orbit-icons`, `apps/playground`, `examples/hello-world` — **Done when:** `cargo build --workspace` succeeds. *Do not create `orbit-primitives`/`orbit-motion`/`orbit-patterns` yet; create when a second consumer exists (PRD §6 warns against premature fragmentation).*
-- [ ] `→` Workspace lint config: `rustfmt.toml`, `clippy.toml`, `[workspace.lints]` denying warnings — **Done when:** `cargo clippy --workspace --all-targets -- -D warnings` passes on the skeleton.
+- [x] `→` Workspace lint config: `rustfmt.toml`, `clippy.toml`, `[workspace.lints]` denying warnings — **Done when:** `cargo clippy --workspace --all-targets -- -D warnings` passes on the skeleton.
 - [ ] `→` `AGENTS.md`, `ARCHITECTURE.md` skeleton — **Done when:** committed.
 - [ ] `→` CI: `fmt` + `clippy` + `test` + `doc` on macOS arm64 — **Done when:** green on the scaffold commit, with a step that actually compiles `gpui`. *Unverified:* whether gpui's Metal shader build and GPU-backed tests work on GitHub-hosted macOS runners. If they do not, record the workaround (a gpui runtime-shader option if 0.2.2 has one, or a self-hosted runner) in §1.
 - [ ] `→` Spike 2 — accessibility: does `gpui` 0.2.2 expose any accessibility tree, role or label API that VoiceOver can read? — **Done when:** the answer is recorded in §1 with evidence, and the per-component "accessibility limitation" wording required by PRD §19 is written from it.
@@ -363,7 +364,7 @@ Updated 2026-12-08. Counts exclude the §6 DoD template, which is instantiated p
 
 | Milestone | Tasks | Done | % | Status |
 |---|---:|---:|---:|---|
-| M0 Foundation & decisions (incl. D0–D7, §5.4) | 25 | 5 | 20% | 🟡 in progress |
+| M0 Foundation & decisions (incl. D0–D7, §5.4) | 25 | 6 | 24% | 🟡 in progress |
 | M1 Vertical slice | 17 | 0 | 0% | ⚪ not started |
 | M2 Core components | 3 | 0 | 0% | ⚪ not started |
 | M3 Forms | 10 | 0 | 0% | ⚪ not started |
@@ -371,9 +372,9 @@ Updated 2026-12-08. Counts exclude the §6 DoD template, which is instantiated p
 | M5 Desktop & data | 7 | 0 | 0% | ⚪ not started |
 | M6 Patterns | 7 | 0 | 0% | ⚪ not started |
 | M7 Distribution | 7 | 0 | 0% | ⚪ not started |
-| **Total** | **85** | **5** | **6%** | |
+| **Total** | **85** | **6** | **7%** | |
 
-**Next action:** workspace lint config (`rustfmt.toml`, `clippy.toml`, `[workspace.lints]`) and CI, then ADRs `0001`–`0004`. Run spikes 2 (accessibility) and 3 (pixel capture) before M1 starts: they are the remaining unknowns on the critical path.
+**Next action:** push `main` so `.github/workflows/ci.yml` runs; tick the CI box only once that run is green. Then ADRs `0001`–`0004`, and spikes 2 (accessibility) and 3 (pixel capture) before M1 starts.
 
 
 
@@ -414,3 +415,4 @@ Named so they don't leak into milestones: Orbit CLI / source registry (PRD P3), 
 | 2026-12-08 | **D0 spike run and passed.** All four probes green (IME, overlay z-order incl. escaping ancestor clips, text measurement, OKLCH absent as assumed). Recorded four hard constraints: edition 2024 mandatory, `force_width` does not clamp, `Deferred` stores no clip bounds (collision detection is ours), no idle repaint. D0 closed in substance; ADR `0001` still pending. Progress 2/73. |
 | 2026-12-08 | **Review pass: gaps filled, unknowns surfaced, counts corrected.** Added M1 tasks for the PRD §11 theme engine (loader/validation/inheritance, built-ins + runtime switching + OS appearance, density) and for the primitives module; added the M4 motion engine. Primitives now live in `orbit_components::primitives` until the M4 overlay manager justifies the `orbit-primitives` crate (D0 mitigation and risks updated). Added M0 spikes 2 (accessibility) and 3 (pixel capture) and an explicit hosted-CI caveat. Input undo/redo moved from M1 to M3; M1 estimate 3 → 4 wk (total ~27). Fixed: M6 had 7 boxes counted as 2; duplicate "Next action"; "12-point" DoD references (it is 15); M2 "boxes below" that did not exist; "pin minor" vs exact pin; duplicated "Done when"; D1 count (9 components + 2 infrastructure); Button state count (7); spike to be committed under `spikes/`. Progress 2/85. |
 | 2026-12-08 | **Repo + workspace scaffolded.** The repo already existed (`main` → `origin`), so §1 corrected. Added `.gitignore`, `LICENSE-MIT` + `LICENSE-APACHE`, root `Cargo.toml` (resolver 3, edition 2024, `rust-version` 1.85, exact `gpui =0.2.2`, `colorsys` 1.2, serde, serde_json), four doc-only library crates, `orbit-playground` and `hello-world` (path dep on `orbit-ui` only) each opening a window. D0 spike moved to `spikes/d0-gpui/` and rebuilt there. Verified: `cargo build --workspace` zero warnings; one `gpui` and one `colorsys` in the tree, `cargo tree -d` shows neither. Ticked git init, workspace, and §5.4 dependency tasks. D7 stays open: crates do not yet ship the licence files for `cargo package`. Progress 5/85. |
+| 2026-12-08 | **Lint config + CI workflow.** Added `rustfmt.toml` (stable options, style edition 2024), `clippy.toml`, and `[workspace.lints]` (`missing_docs`, `unsafe_code = deny`, `unwrap_used`, `todo`/`unimplemented`, …) inherited by every member; levels are `warn` locally and become errors via `-D warnings` in CI. Verified: fmt check, `clippy -D warnings`, tests, and `RUSTDOCFLAGS=-D warnings` docs all pass; a probe with an undocumented `pub fn` + `unwrap()` fails clippy as intended. Added `.github/workflows/ci.yml` (macos-15 arm64, `--locked`, Metal toolchain install step). Lint task ticked; CI task stays open until a hosted run is green. Progress 6/85. |
