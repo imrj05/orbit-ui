@@ -1,0 +1,5 @@
+- Tick a box only when its task is done and verified, not merely attempted.
+- Update the progress table in `PLAN.md` §7 whenever a checkbox changes.
+- Update `PLAN.md` in the same commit as the work it describes.
+- Do not mark a phase complete while any box under it is unchecked.
+- Flip foundation and setup boxes (M0, M1, §5.4) only after their stated "Done when" check passes.
