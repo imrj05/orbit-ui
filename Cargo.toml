@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/orbit-ui",
+    "crates/orbit-theme",
+    "crates/orbit-components",
+    "crates/orbit-icons",
+    "apps/playground",
+    "examples/hello-world",
+]
+# Standalone throwaway probes with their own lockfiles; see spikes/README.md.
+exclude = ["spikes"]
+
+[workspace.package]
+version = "0.1.0-alpha.0"
+edition = "2024"
+# gpui 0.2.2 is edition 2024 (needs >= 1.85) and declares no MSRV of its own;
+# colorsys 1.2 also requires 1.85. Verified building on 1.94.0.
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/imrj05/orbit-ui"
+authors = ["The Orbit UI Authors"]
+
+[workspace.dependencies]
+# Exact pin: GPUI is pre-1.0 and breaks across patch releases (PLAN.md §5.1).
+gpui = "=0.2.2"
+colorsys = "1.2"
+serde = { version = "1.0.221", features = ["derive"] }
+serde_json = "1.0.144"
+
+# Internal crates. Versions are required for `cargo publish`.
+orbit-ui = { path = "crates/orbit-ui", version = "0.1.0-alpha.0" }
+orbit-theme = { path = "crates/orbit-theme", version = "0.1.0-alpha.0" }
+orbit-components = { path = "crates/orbit-components", version = "0.1.0-alpha.0" }
+orbit-icons = { path = "crates/orbit-icons", version = "0.1.0-alpha.0" }

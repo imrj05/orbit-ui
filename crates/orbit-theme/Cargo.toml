@@ -1,0 +1,15 @@
+[package]
+name = "orbit-theme"
+description = "OKLCH design tokens and the runtime theme engine for Orbit UI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+gpui.workspace = true
+colorsys.workspace = true
+serde.workspace = true
+serde_json.workspace = true

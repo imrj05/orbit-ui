@@ -1,0 +1,15 @@
+[package]
+name = "orbit-ui"
+description = "Beautiful native interfaces for GPUI: the Orbit UI component library."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+gpui.workspace = true
+orbit-theme.workspace = true
+orbit-components.workspace = true
+orbit-icons.workspace = true

@@ -1,0 +1,12 @@
+# Build output (workspace and the standalone spikes)
+/target/
+/spikes/*/target/
+
+# OS / editor noise
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# Local Claude Code settings
+/.claude/settings.local.json

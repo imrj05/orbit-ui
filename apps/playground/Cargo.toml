@@ -1,0 +1,13 @@
+[package]
+name = "orbit-playground"
+description = "Orbit UI Playground: live native previews of every Orbit UI component."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+publish = false
+
+[dependencies]
+orbit-ui.workspace = true

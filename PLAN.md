@@ -1,6 +1,6 @@
 # Orbit UI — Build Plan & Progress
 
-**Status:** Phase 0 (foundation research) — in progress
+**Status:** M0 (foundation) — in progress; repo and workspace scaffolded
 **Last updated:** 2026-12-08
 **Target for first release:** `0.1.0-alpha`, published installable from a path dependency
 **Source of truth for requirements:** [`PRD.md`](./PRD.md)
@@ -36,7 +36,7 @@ Checked 2026-12-08. Re-verify only when a version pin changes.
 | Does anything provide OKLCH maths? | **Yes.** `colorsys` 1.2 (MIT, deps `libm` + `serde`, 1.43M downloads). gpui exposes only `Rgba`/`Hsla` — **no OKLCH type** | Colour engine is ours to own; see [D6](#d6--colour-space-oklch-is-the-source-of-truth) |
 | Can gpui do IME, overlays and text measurement? | **Yes — all three verified by spike**, 2026-12-08. See [D0 spike results](#d0-spike-results--run-2026-12-08-macos-2721-arm64-rustc-1940) | Foundation confirmed; `gpui` 0.2.2 is the build target |
 | Which Rust edition must Orbit use? | **2024** — gpui 0.2.2 is edition 2024 and its examples fail to compile under 2021 | Every crate declares `edition = "2024"` |
-| Is this a git repo? | **No.** Contains only `PRD.md` | Phase 0 must initialize repo + CI. |
+| Is this a git repo? | **Yes.** `main` tracks `origin` = `github.com/imrj05/orbit-ui` | CI still to add (M0). |
 
 ---
 
@@ -70,7 +70,7 @@ These are the calls the PRD explicitly defers to research. Each gets an ADR in `
 
 **Consequence, accepted deliberately:** no reuse of gpui-kit's headless primitives. Orbit UI implements its own primitive layer (focus, overlay, keyboard, selection). PRD §4 explicitly permits this. Budget for it in M1/M4.
 
-**Mitigation if wrong:** isolate all GPUI contact behind `orbit-primitives` + a thin `orbit-ui::gpui` re-export, so swapping the pinned source is a one-crate change.
+**Mitigation if wrong:** isolate all GPUI contact behind a primitives layer + a thin `orbit-ui::gpui` re-export, so swapping the pinned source is a contained change. Through M1–M3 that layer is the `orbit_components::primitives` module (no crate yet, per PRD §6 on premature fragmentation). It is extracted into an `orbit-primitives` crate when the M4 overlay manager becomes its second consumer.
 
 - [x] `→` Spike: build a 200-line window app against `gpui` 0.2.2 on macOS arm64 — **Done when:** it builds, runs, and settles the four questions that would invalidate the whole foundation: (1) text input + IME, (2) overlay z-order above scrolling content, (3) text measurement for truncation, (4) absence of an OKLCH colour type (already suspected — D6 assumes we own it).
 
@@ -91,15 +91,17 @@ Four binaries against `gpui =0.2.2`, built and run on this machine. **Verdict: P
 - **`shape_line`'s `force_width` does not clamp.** Passing `Some(180.0)` for text measuring 377.25px returned 377.25px. Truncation must come from `TextOverflow::Truncate` + a constrained element width — never from `force_width`. Relevant to `Text`, `Input`, and table cells.
 - **`Deferred` stores no clip bounds.** `DeferredDraw` captures `absolute_offset`, `parent_node`, and the id/text-style stacks only. That is *why* overlays escape clips — and it means viewport collision detection is entirely Orbit's job (PRD §20 placement fallback).
 - **No idle repaint.** After the startup burst (~225 renders in the first 6s), the app produced ~2 renders in 5s at rest. PRD §27's "no continuous animation loops" is satisfiable. The startup burst is worth watching once real components exist.
-- **The spike is throwaway** and lives outside the repo. Re-run it if the GPUI version pin changes.
+- **The spike lives in `spikes/d0-gpui/`**, a standalone project excluded from the workspace (see `spikes/README.md`), so it can be re-run when the GPUI version pin changes. Verified building there 2026-12-08.
+- **Not probed by this spike:** accessibility (screen-reader semantics) and rendering to pixels for visual regression. Both are tracked as M0 spikes 2 and 3.
 
 - [ ] `→` `docs/decisions/0001-gpui-foundation.md` — **Done when:** decision, alternatives, and the swap-out plan are written and dated.
 
 ### D1 — Scope cut for `0.1.0-alpha`
 
-**Recommendation: 10 components, not 150.** PRD §37 already says build the smallest vertical slice first; this makes "smallest" numeric.
+**Recommendation: 9 components, not 150.** PRD §37 already says build the smallest vertical slice first; this makes "smallest" numeric.
 
-`Root/init`, `ThemeProvider`, `Text`, `Heading`, `Button`, `IconButton`, `Card` (+Header/Content/Footer), `Separator`, `Badge`, `Icon`, `Input`, plus `Spinner`/`Skeleton` if cheap.
+Components: `Text`, `Heading`, `Button`, `IconButton`, `Card` (+Header/Content/Footer), `Separator`, `Badge`, `Icon`, `Input` — plus `Spinner`/`Skeleton` if cheap.
+Infrastructure (not counted as components): `Root`/init, `ThemeProvider`.
 
 - [ ] `→` `docs/decisions/0002-release-scope.md` — **Done when:** the 0.1.0 component list is frozen and the deferred list is named.
 
@@ -163,15 +165,15 @@ Estimates assume one developer plus agent assistance, and are for code + tests +
 | # | Milestone | Exit criteria (verifiable) | Est. |
 |---|---|---|---|
 | **M0** | Foundation & decisions | Repo, workspace, CI green, D0–D4 written, `gpui` spike runs | 1 wk |
-| **M1** | Vertical slice → `0.1.0-alpha` | Separate app does `cargo add` by path, renders themed Button/Card/Input, screenshots in light+dark | 3 wk |
-| **M2** | Core components | 12 foundation components, each with 12-point DoD, visual baselines | 3 wk |
+| **M1** | Vertical slice → `0.1.0-alpha` | Separate app does `cargo add` by path, renders themed Button/Card/Input, theme engine switches at runtime, screenshots in light+dark | 4 wk |
+| **M2** | Core components | 12 foundation components, each with 15-point DoD, visual baselines | 3 wk |
 | **M3** | Forms | 10 form components incl. Select/Combobox with keyboard + typeahead | 4 wk |
-| **M4** | Overlays & navigation | Overlay manager, Dialog/Popover/Tooltip/Menu/Toast, Tabs, CommandPalette | 5 wk |
+| **M4** | Overlays & navigation | Motion engine, overlay manager, Dialog/Popover/Tooltip/Menu/Toast, Tabs, CommandPalette | 5 wk |
 | **M5** | Desktop & data | Sidebar, Toolbar, TreeView, VirtualList, DataTable, ResizablePanel | 4 wk |
 | **M6** | Patterns | 6 compositions built only from shipped components | 3 wk |
 | **M7** | Distribution | docs.rs builds, `cargo publish --dry-run` clean, docs site, release approved | 3 wk |
 
-**Total to a defensible `0.5.0`: ~26 working weeks.** `1.0.0` is a stability promise on top of that, not a separate build.
+**Total to a defensible `0.5.0`: ~27 working weeks.** `1.0.0` is a stability promise on top of that, not a separate build.
 
 ---
 
@@ -180,12 +182,14 @@ Estimates assume one developer plus agent assistance, and are for code + tests +
 ### M0 — Foundation & decisions
 
 - [x] Verify toolchain, GPUI availability, crate-name availability, competitive baseline → see [§1](#1-verified-facts-do-not-re-research)
-- [ ] `→` `git init`, `.gitignore`, dual `LICENSE-MIT` + `LICENSE-APACHE` (D7) — **Done when:** first commit exists and `Cargo.toml` declares `license = "MIT OR Apache-2.0"`.
-- [ ] `→` Cargo workspace: `crates/orbit-ui`, `crates/orbit-theme`, `crates/orbit-components`, `crates/orbit-icons`, `apps/playground`, `examples/hello-world` — **Done when:** `cargo build --workspace` succeeds. *Do not create `orbit-primitives`/`orbit-motion`/`orbit-patterns` yet; create when a second consumer exists (PRD §6 warns against premature fragmentation).*
+- [x] `→` `git init`, `.gitignore`, dual `LICENSE-MIT` + `LICENSE-APACHE` (D7), D0 spike moved into `spikes/d0-gpui/` — **Done when:** first commit exists, `Cargo.toml` declares `license = "MIT OR Apache-2.0"`, and the spike builds from its new location.
+- [x] `→` Cargo workspace: `crates/orbit-ui`, `crates/orbit-theme`, `crates/orbit-components`, `crates/orbit-icons`, `apps/playground`, `examples/hello-world` — **Done when:** `cargo build --workspace` succeeds. *Do not create `orbit-primitives`/`orbit-motion`/`orbit-patterns` yet; create when a second consumer exists (PRD §6 warns against premature fragmentation).*
 - [ ] `→` Workspace lint config: `rustfmt.toml`, `clippy.toml`, `[workspace.lints]` denying warnings — **Done when:** `cargo clippy --workspace --all-targets -- -D warnings` passes on the skeleton.
 - [ ] `→` `AGENTS.md`, `ARCHITECTURE.md` skeleton — **Done when:** committed.
-- [ ] `→` CI: `fmt` + `clippy` + `test` + `doc` on macOS arm64 — **Done when:** green on the scaffold commit.
-- [ ] D0 spike + ADRs `0001`–`0002` (D0–D2, D4) — **Done when:** every box under D0, D1, D2, D4 is ticked. — **Done when:** boxes above flipped.
+- [ ] `→` CI: `fmt` + `clippy` + `test` + `doc` on macOS arm64 — **Done when:** green on the scaffold commit, with a step that actually compiles `gpui`. *Unverified:* whether gpui's Metal shader build and GPU-backed tests work on GitHub-hosted macOS runners. If they do not, record the workaround (a gpui runtime-shader option if 0.2.2 has one, or a self-hosted runner) in §1.
+- [ ] `→` Spike 2 — accessibility: does `gpui` 0.2.2 expose any accessibility tree, role or label API that VoiceOver can read? — **Done when:** the answer is recorded in §1 with evidence, and the per-component "accessibility limitation" wording required by PRD §19 is written from it.
+- [ ] `→` Spike 3 — pixel capture: can `gpui` 0.2.2 render a window or test window to pixels a test can save as PNG? — **Done when:** a test writes a PNG of a rendered element, or the fallback (OS screen capture of a playground window) is chosen and recorded in §1. M1's screenshots and M2's regression harness depend on this.
+- [ ] D0 spike + ADRs `0001`–`0002` (D0–D2, D4) — **Done when:** every box under D0, D1, D2, D4 is ticked.
 
 ### M1 — Vertical slice (`0.1.0-alpha`)
 
@@ -193,13 +197,17 @@ Order matters: tokens before components, components before playground, consumer 
 
 - [ ] `→` Token layer: primitive → semantic, authored in **OKLCH** (D6), resolved to `gpui::Rgba` once and cached — **Done when:** no component file contains a literal hex colour (enforced by a grep test in CI), and theme switching allocates no colour maths in the render path.
 - [ ] Light + dark palettes from PRD §8, re-authored as OKLCH ramps (D6), visually reviewed — **Done when:** screenshots approved, and neutrals read as warm rather than dead grey.
+- [ ] `→` Theme engine core (`loader.rs`, `registry.rs`, PRD §11): JSON load accepting hex + `oklch()`, schema validation with typed `thiserror` errors, `extends` inheritance, partial overrides, graceful fallback for missing optional tokens, deterministic hex export — **Done when:** the PRD §11 example loads, an invalid theme returns a named error (no panic, no silent fallback), and export → import round-trips byte-identically.
+- [ ] Built-in themes `neutral-light`, `neutral-dark`, `orbit-dark` + runtime switching + following OS appearance — **Done when:** the playground switches all three at runtime without restart, and toggling macOS appearance updates a "system" theme live.
+- [ ] Density modes compact / default / comfortable (PRD §10) applied to component heights and spacing — **Done when:** Button and Input render at all three densities in the playground without layout breakage.
+- [ ] `→` Primitives module `orbit_components::primitives` (D2 alpha boundary): focus handles + focus-visible, Enter/Space activation, hover/press/disabled state resolution — **Done when:** Button and Input both consume it, and a test proves keyboard activation fires the same handler as a click while a disabled control fires neither.
 - [ ] Typography scale (§9) with system-font fallback — **Done when:** 9 sizes render at correct px on a real window.
 - [ ] `Root`/init API: mount theme, register assets, one obviously-correct usage in docs — **Done when:** `examples/hello-world` needs ≤10 lines to show a themed Button.
-- [ ] Motion constants (§17) — values only; no engine yet.
-- [ ] `Button` — 7 variants × 5 sizes × 9 states; hover/press/focus/disabled verified by hand — **Done when:** playground grid shows every combination without a visual defect.
-- [ ] `IconButton`, `Card` family, `Text`, `Heading`, `Separator`, `Badge`, `Spinner` — **Done when:** each meets the 12-point DoD below.
+- [ ] Motion constants (§17) — values only; the engine is an M4 task.
+- [ ] `Button` — 7 variants × 5 sizes × 7 states (default, hover, pressed, focused, focus-visible, disabled, loading); hover/press/focus/disabled verified by hand — **Done when:** playground grid shows every combination without a visual defect.
+- [ ] `IconButton`, `Card` family, `Text`, `Heading`, `Separator`, `Badge`, `Spinner` — **Done when:** each meets the 15-point DoD in §6.
 - [ ] `Icon` abstraction + ~20 bundled icons (D3 fallback path) — **Done when:** icons are theme-coloured and optically aligned in buttons.
-- [ ] `Input` with placeholder, selection, clipboard, IME, focus ring — **Done when:** typing, selecting, pasting, and undo work in the playground on macOS.
+- [ ] `Input` with placeholder, selection, clipboard, IME, focus ring — **Done when:** typing, selecting, pasting, and IME composition work in the playground on macOS. *Undo/redo and word navigation are deliberately M3 (Input hardening): Input is the hardest component in the slice and the slice should not wait on it.*
 - [ ] Playground shell: sidebar nav, preview pane, theme + accent switch — **Done when:** every shipped component has a story reachable without scrolling the source.
 - [ ] `examples/hello-world` consuming `orbit-ui` by **path dependency only** — **Done when:** it builds in a fresh `cargo` context with zero styling code, and `cargo tree` shows a single `gpui`.
 - [ ] Tests: token resolution, variant/state resolution, plus one interaction test per interactive component — **Done when:** `cargo test --workspace` green.
@@ -209,13 +217,13 @@ Order matters: tokens before components, components before playground, consumer 
 
 12 components, each meeting DoD: Avatar, AvatarGroup, Badge (variants), Kbd, Skeleton, EmptyState, Frame, HStack/VStack/Grid layout helpers, Label, Field, LoadingButton, SplitButton.
 
-- [ ] All 12 implemented to the 15-point DoD in §6 — **Done when:** all 12 boxes below tick.
+- [ ] All 12 implemented to the 15-point DoD in §6 — **Done when:** each of the 12 components named above meets all 15 points.
 - [ ] *(repeat per component)* implemented · stories · tests · light+dark screenshots · API docs.
 - [ ] Visual regression harness (screenshot capture mode + baseline dir) — **Done when:** an intentional colour change fails CI.
 
 ### M3 — Forms
 
-- [ ] Input hardening (validation, invalid state, clear button, password visibility)
+- [ ] Input hardening (undo/redo, word navigation, validation, invalid state, clear button, password visibility)
 - [ ] `Textarea` — **Done when:** multi-line, wrapping, and scroll behave
 - [ ] `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch` — **Done when:** keyboard + focus-visible correct
 - [ ] `Slider`, `RangeSlider`
@@ -228,7 +236,8 @@ Order matters: tokens before components, components before playground, consumer 
 
 ### M4 — Overlays & navigation
 
-- [ ] **Overlay manager** (blocking for everything else in M4): stacking, outside-click, Escape routing, collision/placement fallback, focus restore
+- [ ] **Motion engine** (blocking for animated overlays, PRD §17): easing curves, interruptible + reversible transitions on gpui's `Animation`, reduced-motion switch, cleanup on unmount, OKLab colour interpolation — **Done when:** an interrupted Dialog open reverses smoothly from its current frame, reduced-motion makes every transition instant, and idle renders return to the D0 at-rest baseline once animations end.
+- [ ] **Overlay manager** (blocking for everything else in M4): stacking, outside-click, Escape routing, collision/placement fallback, focus restore. As the primitives layer's second consumer, this is when `orbit_components::primitives` is extracted into the `orbit-primitives` crate (D0).
 - [ ] `Dialog`, `AlertDialog` — focus trap, animations, nested overlays
 - [ ] `Popover`, `HoverCard`, `Tooltip` (delay + scheduling)
 - [ ] `DropdownMenu`, `ContextMenu`, `Menu`, `Submenu` — arrow keys, typeahead
@@ -318,7 +327,7 @@ Two consequences worth stating plainly:
 
 ### 5.4 M0 dependency tasks
 
-- [ ] `→` `[workspace.dependencies]` declaring `gpui = "=0.2.2"`, `colorsys = "1.2"`, `serde` (derive), `serde_json` — **Done when:** `cargo tree -d` shows **one** `gpui` and one `colorsys`, and the workspace builds clean.
+- [x] `→` `[workspace.dependencies]` declaring `gpui = "=0.2.2"`, `colorsys = "1.2"`, `serde` (derive), `serde_json` — **Done when:** `cargo tree -d` shows **one** `gpui` and one `colorsys`, and the workspace builds clean.
 - [ ] `orbit-theme/src/colour.rs`: OKLCH token type, `to_rgba()` boundary, and CSS Color 4 gamut mapping — **Done when:** round-trip tests match published reference pairs within 1/255 per channel, and an out-of-gamut accent (C≈0.4) maps into sRGB while preserving hue within 1°.
 - [ ] Automated contrast gate over every semantic pair (body 4.5:1, UI/large 3:1, PRD §19) — **Done when:** a deliberately low-contrast token fails `cargo test`, and the shipped light + dark palettes pass.
 - [ ] Confirm icons, fonts and snapshots pull **zero** additional crates — **Done when:** `cargo tree` after the first icon lands differs from the scaffold only by our own crates.
@@ -354,19 +363,17 @@ Updated 2026-12-08. Counts exclude the §6 DoD template, which is instantiated p
 
 | Milestone | Tasks | Done | % | Status |
 |---|---:|---:|---:|---|
-| M0 Foundation & decisions (incl. D0–D7, §5.4) | 23 | 2 | 9% | 🟡 in progress |
-| M1 Vertical slice | 13 | 0 | 0% | ⚪ not started |
+| M0 Foundation & decisions (incl. D0–D7, §5.4) | 25 | 5 | 20% | 🟡 in progress |
+| M1 Vertical slice | 17 | 0 | 0% | ⚪ not started |
 | M2 Core components | 3 | 0 | 0% | ⚪ not started |
 | M3 Forms | 10 | 0 | 0% | ⚪ not started |
-| M4 Overlays & navigation | 8 | 0 | 0% | ⚪ not started |
+| M4 Overlays & navigation | 9 | 0 | 0% | ⚪ not started |
 | M5 Desktop & data | 7 | 0 | 0% | ⚪ not started |
-| M6 Patterns | 2 | 0 | 0% | ⚪ not started |
+| M6 Patterns | 7 | 0 | 0% | ⚪ not started |
 | M7 Distribution | 7 | 0 | 0% | ⚪ not started |
-| **Total** | **73** | **2** | **3%** | |
+| **Total** | **85** | **5** | **6%** | |
 
-**Next action:** write ADRs `0001`–`0004`, then scaffold the workspace (edition 2024). D0 is settled; nothing on the critical path is unknown anymore.
-
-**Next action:** D0 spike — build a window against `gpui` 0.2.2 on this machine, probing the four things gpui could fail at: text input/IME, overlay z-order, text measurement, and whether it exposes an OKLCH colour type (confirmed: it does not — D6 stands).
+**Next action:** workspace lint config (`rustfmt.toml`, `clippy.toml`, `[workspace.lints]`) and CI, then ADRs `0001`–`0004`. Run spikes 2 (accessibility) and 3 (pixel capture) before M1 starts: they are the remaining unknowns on the critical path.
 
 
 
@@ -376,9 +383,10 @@ Updated 2026-12-08. Counts exclude the §6 DoD template, which is instantiated p
 
 | Risk | Impact | Mitigation |
 |---|---|---|
-| `gpui` 0.2.2 lacks APIs Orbit UI needs (IME, accessibility, overlay z-order, text measurement) | Blocks Input/overlays — the two hardest areas | D0 spike probes exactly these; if fatal, fall back to `gpui-pre` before any component exists |
-| Upstream GPUI churn breaks Orbit UI between minors | Constant breakage, bad for consumers | Pin minor, document compatibility matrix, isolate contact in `orbit-primitives` |
-| Scope: the PRD catalog is ~150 components | Never ships | D1 freezes 0.1.0 at 10; each later milestone is independently shippable |
+| `gpui` 0.2.2 lacks APIs Orbit UI needs (IME, accessibility, overlay z-order, text measurement) | Blocks Input/overlays — the two hardest areas | D0 spike passed IME, overlay z-order and text measurement; accessibility is M0 spike 2. If fatal, fall back to `gpui-pre` before any component exists |
+| No way to capture rendered pixels, or gpui will not build/run on hosted CI | No visual regression; CI never goes green | M0 spike 3 and the CI task settle both before M1; fallbacks recorded there |
+| Upstream GPUI churn breaks Orbit UI between patch releases | Constant breakage, bad for consumers | Exact pin `=0.2.2` (§5.1), document compatibility matrix, isolate contact in the primitives layer (D0) |
+| Scope: the PRD catalog is ~150 components | Never ships | D1 freezes 0.1.0 at 9 components; each later milestone is independently shippable |
 | `gpui-component` (60+ components, 1M downloads) is already the incumbent | Weak differentiation | Compete on coss-style visual precision, theme engine quality, and DX — not on count |
 | Icon licensing blocks bundling | Blocks icon system | D3 fallback: own SVG set + consumer icon-pack hook |
 | Solo-maintainer burnout / no external consumers | Library becomes app-specific | `examples/` + external consumer test from M1 onward; Orbit Pi integrates only after M2 |
@@ -404,3 +412,5 @@ Named so they don't leak into milestones: Orbit CLI / source registry (PRD P3), 
 | 2026-12-08 | Added the D0–D7 status register to §2, splitting **genuinely unknown** (D0 spike, D3 licence) from **decided, ADR pending** (D1, D2, D4, D5, D6). Added D7 Licence (dual MIT OR Apache-2.0). Fixed D3/D4 tasks that had no "Done when" — they violated this file's own rule. Total 73 real tasks. |
 | 2026-12-08 | Clarified the reading rule: foundation tasks carry explicit "Done when"; M2–M7 component items inherit §6's 15-point DoD instead of restating it. Added the missing check to D2. |
 | 2026-12-08 | **D0 spike run and passed.** All four probes green (IME, overlay z-order incl. escaping ancestor clips, text measurement, OKLCH absent as assumed). Recorded four hard constraints: edition 2024 mandatory, `force_width` does not clamp, `Deferred` stores no clip bounds (collision detection is ours), no idle repaint. D0 closed in substance; ADR `0001` still pending. Progress 2/73. |
+| 2026-12-08 | **Review pass: gaps filled, unknowns surfaced, counts corrected.** Added M1 tasks for the PRD §11 theme engine (loader/validation/inheritance, built-ins + runtime switching + OS appearance, density) and for the primitives module; added the M4 motion engine. Primitives now live in `orbit_components::primitives` until the M4 overlay manager justifies the `orbit-primitives` crate (D0 mitigation and risks updated). Added M0 spikes 2 (accessibility) and 3 (pixel capture) and an explicit hosted-CI caveat. Input undo/redo moved from M1 to M3; M1 estimate 3 → 4 wk (total ~27). Fixed: M6 had 7 boxes counted as 2; duplicate "Next action"; "12-point" DoD references (it is 15); M2 "boxes below" that did not exist; "pin minor" vs exact pin; duplicated "Done when"; D1 count (9 components + 2 infrastructure); Button state count (7); spike to be committed under `spikes/`. Progress 2/85. |
+| 2026-12-08 | **Repo + workspace scaffolded.** The repo already existed (`main` → `origin`), so §1 corrected. Added `.gitignore`, `LICENSE-MIT` + `LICENSE-APACHE`, root `Cargo.toml` (resolver 3, edition 2024, `rust-version` 1.85, exact `gpui =0.2.2`, `colorsys` 1.2, serde, serde_json), four doc-only library crates, `orbit-playground` and `hello-world` (path dep on `orbit-ui` only) each opening a window. D0 spike moved to `spikes/d0-gpui/` and rebuilt there. Verified: `cargo build --workspace` zero warnings; one `gpui` and one `colorsys` in the tree, `cargo tree -d` shows neither. Ticked git init, workspace, and §5.4 dependency tasks. D7 stays open: crates do not yet ship the licence files for `cargo package`. Progress 5/85. |

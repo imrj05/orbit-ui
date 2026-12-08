@@ -1,0 +1,12 @@
+[package]
+name = "orbit-icons"
+description = "Typed SVG icon abstraction for Orbit UI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+gpui.workspace = true

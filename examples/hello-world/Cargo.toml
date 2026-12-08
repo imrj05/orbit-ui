@@ -1,0 +1,13 @@
+[package]
+name = "hello-world"
+description = "The smallest Orbit UI consumer: depends on orbit-ui by path only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Deliberately NOT `orbit-ui.workspace = true`: this example stands in for an
+# external application, which can only reach Orbit UI by path or registry.
+[dependencies]
+orbit-ui = { path = "../../crates/orbit-ui" }
