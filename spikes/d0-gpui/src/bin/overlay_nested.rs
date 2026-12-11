@@ -3,7 +3,7 @@
 //! scroll viewport's top edge. If ~40px of the orange box is visible above the
 //! scroller's border, deferred draws are not clipped by ancestors.
 use gpui::{
-    deferred, div, prelude::*, px, rgb, size, App, Application, Bounds, Context, Window,
+    deferred, div, prelude::*, px, rgb, size, App, Bounds, Context, Window,
     WindowBounds, WindowOptions,
 };
 
@@ -61,12 +61,16 @@ impl Render for Spike {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    gpui_platform::application().run(|cx: &mut App| {
         let b = Bounds::centered(None, size(px(680.), px(420.)), cx);
-        cx.open_window(
+        let opening = cx.open_window(
             WindowOptions { window_bounds: Some(WindowBounds::Windowed(b)), ..Default::default() },
             |_w, cx| cx.new(|_cx| Spike),
-        ).unwrap();
-        cx.activate(true);
+        );
+        cx.spawn(async move |cx| {
+            opening.await.unwrap();
+            cx.update(|cx| cx.activate(true));
+        })
+        .detach();
     });
 }

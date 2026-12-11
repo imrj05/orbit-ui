@@ -10,6 +10,7 @@ authors.workspace = true
 
 [dependencies]
 gpui.workspace = true
+gpui_platform.workspace = true
 orbit-theme.workspace = true
 orbit-components.workspace = true
 orbit-icons.workspace = true

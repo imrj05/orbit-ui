@@ -14,16 +14,17 @@ exclude = ["spikes"]
 [workspace.package]
 version = "0.1.0-alpha.0"
 edition = "2024"
-# gpui 0.2.2 is edition 2024 (needs >= 1.85) and declares no MSRV of its own;
-# colorsys 1.2 also requires 1.85. Verified building on 1.94.0.
-rust-version = "1.85"
+# GPUI tracks stable Rust without an MSRV guarantee. Use the verified toolchain.
+rust-version = "1.100.1"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/imrj05/orbit-ui"
 authors = ["The Orbit UI Authors"]
 
 [workspace.dependencies]
 # Exact pin: GPUI is pre-1.0 and breaks across patch releases (PLAN.md §5.1).
-gpui = "=0.2.2"
+gpui = "=0.3.0"
+# GPUI 0.3 uses a no-op macOS text backend unless this feature is enabled.
+gpui_platform = { version = "=0.3.0", features = ["font-kit"] }
 colorsys = "1.2"
 serde = { version = "1.0.221", features = ["derive"] }
 serde_json = "1.0.144"

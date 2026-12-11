@@ -481,7 +481,7 @@ warning:            #A16207
 destructive:        #B42318
 ```
 
-These palettes are initial Orbit UI proposals, not verified exact coss UI token values.
+These palettes are initial Orbit UI proposals, not exact coss UI token values. The shipped Neutral Light and Neutral Dark now use the pinned coss-derived roles documented in [design fidelity](docs/DESIGN-FIDELITY.md). The warm Orbit Dark sample in §11 remains a separate branded preset.
 
 They are also sRGB renderings of OKLCH ramps, not the ramp definitions. The dark neutrals listed above compute to OKLCH chroma `0.000`, which is a dead neutral; the authored palette must raise chroma slightly at a warm hue so surfaces read as warm rather than grey. The listed hex values therefore describe the intended sRGB output, not the source values.
 

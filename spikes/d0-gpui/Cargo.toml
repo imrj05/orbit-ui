@@ -5,7 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-gpui = "=0.2.2"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["font-kit"] }
 unicode-segmentation = "1"
 
 # Standalone: not a member of the Orbit UI workspace.

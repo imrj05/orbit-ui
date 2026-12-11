@@ -1,0 +1,8 @@
+# Install with `cargo install --locked bacon`, then run `bacon playground`.
+# Changes rebuild and restart the app; this is not in-place hot reload.
+[jobs.playground]
+command = ["cargo", "run", "-p", "orbit-playground"]
+need_stdout = true
+allow_warnings = true
+background = false
+on_change_strategy = "kill_then_restart"

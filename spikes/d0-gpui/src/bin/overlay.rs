@@ -13,7 +13,7 @@
 //! type available — there is no Oklch/Oklab type to convert into.
 
 use gpui::{
-    deferred, div, prelude::*, px, rgb, size, App, Application, Bounds, Context, SharedString,
+    deferred, div, prelude::*, px, rgb, size, App, Bounds, Context, SharedString,
     TextRun, Window, WindowBounds, WindowOptions,
 };
 
@@ -151,16 +151,19 @@ impl Render for Spike {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    gpui_platform::application().run(|cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(680.), px(560.)), cx);
-        cx.open_window(
+        let opening = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
             |_window, cx| cx.new(|_cx| Spike),
-        )
-        .unwrap();
-        cx.activate(true);
+        );
+        cx.spawn(async move |cx| {
+            opening.await.unwrap();
+            cx.update(|cx| cx.activate(true));
+        })
+        .detach();
     });
 }

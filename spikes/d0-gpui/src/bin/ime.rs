@@ -1,7 +1,7 @@
 use std::ops::Range;
 
 use gpui::{
-    App, Application, Bounds, ClipboardItem, Context, CursorStyle, ElementId, ElementInputHandler,
+    App, Bounds, ClipboardItem, Context, CursorStyle, ElementId, ElementInputHandler,
     Entity, EntityInputHandler, FocusHandle, Focusable, GlobalElementId, KeyBinding, Keystroke,
     LayoutId, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Point,
     ShapedLine, SharedString, Style, TextRun, UTF16Selection, UnderlineStyle, Window, WindowBounds,
@@ -395,14 +395,6 @@ struct PrepaintState {
     selection: Option<PaintQuad>,
 }
 
-impl IntoElement for TextElement {
-    type Element = Self;
-
-    fn into_element(self) -> Self::Element {
-        self
-    }
-}
-
 impl Element for TextElement {
     type RequestLayoutState = ();
     type PrepaintState = PrepaintState;
@@ -546,7 +538,7 @@ impl Element for TextElement {
             window.paint_quad(selection)
         }
         let line = prepaint.line.take().unwrap();
-        line.paint(bounds.origin, window.line_height(), window, cx)
+        line.paint(bounds.origin, window.line_height(), gpui::TextAlign::Left, None, window, cx)
             .unwrap();
 
         if focus_handle.is_focused(window)
@@ -663,7 +655,7 @@ impl Render for InputExample {
             .children(self.recent_keystrokes.iter().rev().map(|ks| {
                 format!(
                     "{:} {}",
-                    ks.unparse(),
+                    ks.unparse(gpui::OperatingSystem::Mac),
                     if let Some(key_char) = ks.key_char.as_ref() {
                         format!("-> {:?}", key_char)
                     } else {
@@ -675,7 +667,7 @@ impl Render for InputExample {
 }
 
 fn main() {
-    Application::new().run(|cx: &mut App| {
+    gpui_platform::application().run(|cx: &mut App| {
         let bounds = Bounds::centered(None, size(px(300.0), px(300.0)), cx);
         cx.bind_keys([
             KeyBinding::new("backspace", Backspace, None),
@@ -693,7 +685,7 @@ fn main() {
             KeyBinding::new("ctrl-cmd-space", ShowCharacterPalette, None),
         ]);
 
-        let window = cx
+        let opening = cx
             .open_window(
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -717,30 +709,35 @@ fn main() {
                         focus_handle: cx.focus_handle(),
                     })
                 },
-            )
-            .unwrap();
-        let view = window.update(cx, |_, _, cx| cx.entity()).unwrap();
-        cx.observe_keystrokes(move |ev, _, cx| {
-            view.update(cx, |view, cx| {
-                view.recent_keystrokes.push(ev.keystroke.clone());
-                cx.notify();
-            })
-        })
-        .detach();
-        cx.on_keyboard_layout_change({
-            move |cx| {
-                window.update(cx, |_, _, cx| cx.notify()).ok();
-            }
-        })
-        .detach();
+            );
+        cx.spawn(async move |cx| {
+            let window = opening.await.unwrap();
+            cx.update(|cx| {
+                let view = window.update(cx, |_, _, cx| cx.entity()).unwrap();
+                cx.observe_keystrokes(move |ev, _, cx| {
+                    view.update(cx, |view, cx| {
+                        view.recent_keystrokes.push(ev.keystroke.clone());
+                        cx.notify();
+                    })
+                })
+                .detach();
+                cx.on_keyboard_layout_change({
+                    move |cx| {
+                        window.update(cx, |_, _, cx| cx.notify()).ok();
+                    }
+                })
+                .detach();
 
-        window
-            .update(cx, |view, window, cx| {
-                window.focus(&view.text_input.focus_handle(cx));
-                cx.activate(true);
-            })
-            .unwrap();
-        cx.on_action(|_: &Quit, cx| cx.quit());
-        cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+                window
+                    .update(cx, |view, window, cx| {
+                        window.focus(&view.text_input.focus_handle(cx), cx);
+                        cx.activate(true);
+                    })
+                    .unwrap();
+                cx.on_action(|_: &Quit, cx| cx.quit());
+                cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+            });
+        })
+        .detach();
     });
 }
